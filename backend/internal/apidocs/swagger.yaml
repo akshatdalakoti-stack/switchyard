@@ -1,0 +1,1758 @@
+basePath: /
+definitions:
+  CreatePaymentRequest:
+    properties:
+      amount:
+        description: 'Amount in minor units of currency: 2599 = 25.99 USD.'
+        example: 2599
+        type: integer
+      currency:
+        example: USD
+        type: string
+      customer_id:
+        example: cus_1001
+        type: string
+      description:
+        example: 'Order #1001'
+        type: string
+      merchant_id:
+        example: mch_acme_store
+        type: string
+      metadata:
+        additionalProperties:
+          type: string
+        type: object
+      payment_method:
+        $ref: '#/definitions/PaymentMethodRequest'
+    type: object
+  CreateUserRequest:
+    properties:
+      email:
+        example: operator@gopaycore.local
+        type: string
+      password:
+        example: at-least-12-characters
+        type: string
+      role:
+        enum:
+        - ADMIN
+        - OPERATOR
+        - VIEWER
+        example: OPERATOR
+        type: string
+    type: object
+  FraudAlerts:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/fraud.Alert'
+        type: array
+      pagination:
+        $ref: '#/definitions/Pagination'
+    type: object
+  Gateway:
+    properties:
+      breaker:
+        $ref: '#/definitions/routing.BreakerSnapshot'
+      counters:
+        $ref: '#/definitions/routing.Counters'
+      fees:
+        $ref: '#/definitions/fees.Schedule'
+      live:
+        $ref: '#/definitions/routing.Candidate'
+      name:
+        type: string
+      routable:
+        type: boolean
+      simulation:
+        allOf:
+        - $ref: '#/definitions/gateway.Simulation'
+        description: Simulation is set for simulated gateways.
+      stats_24h:
+        $ref: '#/definitions/routing.WindowStats'
+    type: object
+  Gateways:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/Gateway'
+        type: array
+      reference_amount:
+        type: integer
+    type: object
+  LedgerAccounts:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/ledger.Account'
+        type: array
+    type: object
+  LedgerEntries:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/ledger.Entry'
+        type: array
+      pagination:
+        $ref: '#/definitions/Pagination'
+    type: object
+  LoginRequest:
+    properties:
+      email:
+        example: admin@gopaycore.local
+        type: string
+      password:
+        example: a-long-password
+        type: string
+    type: object
+  LoginResponse:
+    properties:
+      access_token:
+        type: string
+      expires_at:
+        type: string
+      expires_in:
+        example: 3600
+        type: integer
+      token_type:
+        example: Bearer
+        type: string
+      user:
+        $ref: '#/definitions/User'
+    type: object
+  Me:
+    properties:
+      email:
+        type: string
+      permissions:
+        items:
+          $ref: '#/definitions/auth.Permission'
+        type: array
+      role:
+        $ref: '#/definitions/auth.Role'
+      user_id:
+        type: string
+    type: object
+  Pagination:
+    properties:
+      has_more:
+        type: boolean
+      limit:
+        example: 25
+        type: integer
+      next_cursor:
+        type: string
+    type: object
+  Payment:
+    properties:
+      amount:
+        example: 2599
+        type: integer
+      created_at:
+        type: string
+      created_by:
+        type: string
+      currency:
+        example: USD
+        type: string
+      customer_id:
+        example: cus_1001
+        type: string
+      description:
+        type: string
+      failure_code:
+        example: insufficient_funds
+        type: string
+      failure_message:
+        type: string
+      gateway:
+        example: gateway_sim
+        type: string
+      gateway_fee:
+        description: Fees charged on capture, in minor units.
+        example: 75
+        type: integer
+      gateway_reference:
+        type: string
+      id:
+        example: 01938f6e-8a52-7c1e-9d4b-2f6a1c3e5b7d
+        type: string
+      merchant_id:
+        example: mch_acme_store
+        type: string
+      metadata:
+        additionalProperties:
+          type: string
+        type: object
+      payment_method:
+        $ref: '#/definitions/payment.Method'
+      platform_fee:
+        example: 105
+        type: integer
+      processed_at:
+        type: string
+      refunded_amount:
+        example: 0
+        type: integer
+      status:
+        enum:
+        - PENDING
+        - PROCESSING
+        - SUCCESS
+        - FAILED
+        - PARTIALLY_REFUNDED
+        - REFUNDED
+        example: SUCCESS
+        type: string
+      updated_at:
+        type: string
+      version:
+        example: 3
+        type: integer
+    type: object
+  PaymentDetail:
+    properties:
+      amount:
+        example: 2599
+        type: integer
+      attempts:
+        description: 'Attempts is the routing path: every gateway call, in order.'
+        items:
+          $ref: '#/definitions/payment.Attempt'
+        type: array
+      created_at:
+        type: string
+      created_by:
+        type: string
+      currency:
+        example: USD
+        type: string
+      customer_id:
+        example: cus_1001
+        type: string
+      description:
+        type: string
+      failure_code:
+        example: insufficient_funds
+        type: string
+      failure_message:
+        type: string
+      fraud:
+        $ref: '#/definitions/fraud.Assessment'
+      gateway:
+        example: gateway_sim
+        type: string
+      gateway_fee:
+        description: Fees charged on capture, in minor units.
+        example: 75
+        type: integer
+      gateway_reference:
+        type: string
+      id:
+        example: 01938f6e-8a52-7c1e-9d4b-2f6a1c3e5b7d
+        type: string
+      merchant_id:
+        example: mch_acme_store
+        type: string
+      metadata:
+        additionalProperties:
+          type: string
+        type: object
+      payment_method:
+        $ref: '#/definitions/payment.Method'
+      platform_fee:
+        example: 105
+        type: integer
+      processed_at:
+        type: string
+      refunded_amount:
+        example: 0
+        type: integer
+      refunds:
+        items:
+          $ref: '#/definitions/Refund'
+        type: array
+      status:
+        enum:
+        - PENDING
+        - PROCESSING
+        - SUCCESS
+        - FAILED
+        - PARTIALLY_REFUNDED
+        - REFUNDED
+        example: SUCCESS
+        type: string
+      status_history:
+        items:
+          $ref: '#/definitions/payment.StatusChange'
+        type: array
+      updated_at:
+        type: string
+      version:
+        example: 3
+        type: integer
+    type: object
+  PaymentList:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/Payment'
+        type: array
+      pagination:
+        $ref: '#/definitions/Pagination'
+    type: object
+  PaymentMethodRequest:
+    properties:
+      token:
+        example: tok_visa_success
+        type: string
+      type:
+        enum:
+        - CARD
+        - UPI
+        - WALLET
+        - BANK_TRANSFER
+        example: CARD
+        type: string
+    type: object
+  PaymentMethods:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/paymethod.Instrument'
+        type: array
+    type: object
+  Refund:
+    properties:
+      amount:
+        example: 1000
+        type: integer
+      created_at:
+        type: string
+      created_by:
+        type: string
+      currency:
+        example: USD
+        type: string
+      failure_code:
+        type: string
+      gateway_reference:
+        type: string
+      id:
+        type: string
+      payment_id:
+        type: string
+      processed_at:
+        type: string
+      reason:
+        type: string
+      status:
+        enum:
+        - PENDING
+        - SUCCEEDED
+        - FAILED
+        example: SUCCEEDED
+        type: string
+    type: object
+  RefundRequest:
+    properties:
+      amount:
+        description: Amount in minor units. Omit to refund everything still refundable.
+        example: 1000
+        type: integer
+      reason:
+        example: customer returned item
+        type: string
+    type: object
+  UpdateUserRequest:
+    properties:
+      active:
+        example: false
+        type: boolean
+      role:
+        enum:
+        - ADMIN
+        - OPERATOR
+        - VIEWER
+        example: VIEWER
+        type: string
+    type: object
+  User:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      last_login_at:
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/auth.Role'
+        enum:
+        - ADMIN
+        - OPERATOR
+        - VIEWER
+    type: object
+  UserList:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/User'
+        type: array
+    type: object
+  analytics.CodeCount:
+    properties:
+      code:
+        type: string
+      count:
+        type: integer
+    type: object
+  analytics.CurrencyVolume:
+    properties:
+      captured:
+        type: integer
+      count:
+        type: integer
+      currency:
+        type: string
+      gateway_fees:
+        type: integer
+      platform_fees:
+        type: integer
+      refunded:
+        type: integer
+    type: object
+  analytics.FraudSummary:
+    properties:
+      alerts:
+        description: MEDIUM + HIGH
+        type: integer
+      blocked:
+        description: HIGH
+        type: integer
+    type: object
+  analytics.GatewayShare:
+    properties:
+      captured:
+        type: integer
+      gateway:
+        type: string
+      share:
+        type: number
+    type: object
+  analytics.HourBucket:
+    properties:
+      captured:
+        type: integer
+      failed:
+        type: integer
+      hour:
+        type: string
+    type: object
+  analytics.Overview:
+    properties:
+      avg_processing_ms:
+        description: Processing time from creation to final status, in milliseconds.
+        type: number
+      failure_codes:
+        items:
+          $ref: '#/definitions/analytics.CodeCount'
+        type: array
+      fraud:
+        $ref: '#/definitions/analytics.FraudSummary'
+      gateways:
+        items:
+          $ref: '#/definitions/analytics.GatewayShare'
+        type: array
+      generated_at:
+        type: string
+      hourly:
+        items:
+          $ref: '#/definitions/analytics.HourBucket'
+        type: array
+      p95_processing_ms:
+        type: number
+      success_rate:
+        description: |-
+          SuccessRate is captured / (captured + failed); in-flight payments are
+          excluded because their outcome is not known yet.
+        type: number
+      totals:
+        $ref: '#/definitions/analytics.Totals'
+      volume:
+        items:
+          $ref: '#/definitions/analytics.CurrencyVolume'
+        type: array
+      window_hours:
+        type: integer
+    type: object
+  analytics.Totals:
+    properties:
+      captured:
+        type: integer
+      failed:
+        type: integer
+      in_flight:
+        type: integer
+      payments:
+        type: integer
+      refunded:
+        description: partially or fully
+        type: integer
+    type: object
+  api.liveResponse:
+    properties:
+      build:
+        $ref: '#/definitions/buildinfo.Info'
+      service:
+        type: string
+      status:
+        $ref: '#/definitions/health.Status'
+      uptime_seconds:
+        type: integer
+    type: object
+  api.readyResponse:
+    properties:
+      build:
+        $ref: '#/definitions/buildinfo.Info'
+      checked_at:
+        type: string
+      components:
+        additionalProperties:
+          $ref: '#/definitions/health.ComponentResult'
+        type: object
+      service:
+        type: string
+      status:
+        $ref: '#/definitions/health.Status'
+      uptime_seconds:
+        type: integer
+    type: object
+  apperror.Code:
+    enum:
+    - INVALID_REQUEST
+    - VALIDATION_FAILED
+    - UNAUTHORIZED
+    - FORBIDDEN
+    - NOT_FOUND
+    - METHOD_NOT_ALLOWED
+    - CONFLICT
+    - PAYLOAD_TOO_LARGE
+    - UNSUPPORTED_MEDIA_TYPE
+    - RATE_LIMITED
+    - INTERNAL_ERROR
+    - IDEMPOTENCY_KEY_REQUIRED
+    - IDEMPOTENCY_KEY_INVALID
+    - IDEMPOTENCY_KEY_REUSED
+    - REQUEST_IN_PROGRESS
+    - SERVICE_UNAVAILABLE
+    type: string
+    x-enum-varnames:
+    - CodeInvalidRequest
+    - CodeValidation
+    - CodeUnauthorized
+    - CodeForbidden
+    - CodeNotFound
+    - CodeMethodNotAllowed
+    - CodeConflict
+    - CodePayloadTooLarge
+    - CodeUnsupportedMedia
+    - CodeRateLimited
+    - CodeInternal
+    - CodeIdempotencyKeyRequired
+    - CodeIdempotencyKeyInvalid
+    - CodeIdempotencyKeyReused
+    - CodeRequestInProgress
+    - CodeUnavailable
+  apperror.FieldError:
+    properties:
+      field:
+        type: string
+      issue:
+        type: string
+    type: object
+  auth.Permission:
+    enum:
+    - payments:read
+    - payments:write
+    - refunds:write
+    - ledger:read
+    - fraud:read
+    - gateways:read
+    - gateways:manage
+    - users:manage
+    type: string
+    x-enum-varnames:
+    - PermPaymentsRead
+    - PermPaymentsWrite
+    - PermRefundsWrite
+    - PermLedgerRead
+    - PermFraudRead
+    - PermGatewaysRead
+    - PermGatewaysManage
+    - PermUsersManage
+  auth.Role:
+    enum:
+    - ADMIN
+    - OPERATOR
+    - VIEWER
+    type: string
+    x-enum-varnames:
+    - RoleAdmin
+    - RoleOperator
+    - RoleViewer
+  buildinfo.Info:
+    properties:
+      commit:
+        type: string
+      go_version:
+        type: string
+      version:
+        type: string
+    type: object
+  fees.Schedule:
+    properties:
+      basis_points:
+        type: integer
+      fixed:
+        type: integer
+    type: object
+  fraud.Alert:
+    properties:
+      amount:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      customer_id:
+        type: string
+      decision:
+        $ref: '#/definitions/fraud.Decision'
+      level:
+        $ref: '#/definitions/fraud.Level'
+      merchant_id:
+        type: string
+      payment_id:
+        type: string
+      payment_status:
+        type: string
+      rules_version:
+        type: string
+      score:
+        type: integer
+      signals:
+        items:
+          $ref: '#/definitions/fraud.Signal'
+        type: array
+    type: object
+  fraud.Assessment:
+    properties:
+      created_at:
+        type: string
+      decision:
+        $ref: '#/definitions/fraud.Decision'
+      level:
+        $ref: '#/definitions/fraud.Level'
+      payment_id:
+        type: string
+      rules_version:
+        type: string
+      score:
+        type: integer
+      signals:
+        items:
+          $ref: '#/definitions/fraud.Signal'
+        type: array
+    type: object
+  fraud.Decision:
+    enum:
+    - ALLOW
+    - REVIEW
+    - BLOCK
+    type: string
+    x-enum-varnames:
+    - Allow
+    - Review
+    - Block
+  fraud.Level:
+    enum:
+    - LOW
+    - MEDIUM
+    - HIGH
+    type: string
+    x-enum-varnames:
+    - LevelLow
+    - LevelMedium
+    - LevelHigh
+  fraud.Signal:
+    properties:
+      points:
+        type: integer
+      reason:
+        type: string
+      rule:
+        type: string
+    type: object
+  gateway.Simulation:
+    properties:
+      extra_latency_ms:
+        description: ExtraLatencyMS is added to every call.
+        type: integer
+      failure_rate:
+        description: FailureRate replaces the profile's technical failure probability.
+        type: number
+      outage:
+        description: |-
+          Outage makes every call fail fast with ErrProcessing, as if the
+          gateway's endpoint refused connections.
+        type: boolean
+    type: object
+  health.ComponentResult:
+    properties:
+      error:
+        type: string
+      latency_ms:
+        type: number
+      status:
+        $ref: '#/definitions/health.Status'
+    type: object
+  health.Status:
+    enum:
+    - up
+    - down
+    - draining
+    type: string
+    x-enum-varnames:
+    - StatusUp
+    - StatusDown
+    - StatusDraining
+  httpx.ErrorBody:
+    properties:
+      error:
+        $ref: '#/definitions/httpx.ErrorDetail'
+    type: object
+  httpx.ErrorDetail:
+    properties:
+      code:
+        $ref: '#/definitions/apperror.Code'
+      details:
+        items:
+          $ref: '#/definitions/apperror.FieldError'
+        type: array
+      message:
+        type: string
+      request_id:
+        type: string
+    type: object
+  ledger.Account:
+    properties:
+      balance:
+        description: Balance is in the account's normal direction (see package doc).
+        type: integer
+      code:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      net:
+        description: Net is debits − credits.
+        type: integer
+      type:
+        $ref: '#/definitions/ledger.AccountType'
+    type: object
+  ledger.AccountType:
+    enum:
+    - ASSET
+    - LIABILITY
+    - REVENUE
+    - EXPENSE
+    - EQUITY
+    type: string
+    x-enum-varnames:
+    - Asset
+    - Liability
+    - Revenue
+    - Expense
+    - Equity
+  ledger.Check:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      ok:
+        type: boolean
+      samples:
+        description: Samples lists up to maxSamples offending records.
+        items:
+          type: string
+        type: array
+      violations:
+        type: integer
+    type: object
+  ledger.Direction:
+    enum:
+    - DEBIT
+    - CREDIT
+    type: string
+    x-enum-varnames:
+    - Debit
+    - Credit
+  ledger.Entry:
+    properties:
+      account_code:
+        type: string
+      account_type:
+        $ref: '#/definitions/ledger.AccountType'
+      amount:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      direction:
+        $ref: '#/definitions/ledger.Direction'
+      id:
+        type: integer
+      journal_id:
+        type: string
+      journal_kind:
+        $ref: '#/definitions/ledger.JournalKind'
+      payment_id:
+        type: string
+      refund_id:
+        type: string
+    type: object
+  ledger.JournalKind:
+    enum:
+    - PAYMENT_CAPTURE
+    - REFUND
+    type: string
+    x-enum-varnames:
+    - KindCapture
+    - KindRefund
+  ledger.Report:
+    properties:
+      accounts:
+        type: integer
+      checked_at:
+        type: string
+      checks:
+        items:
+          $ref: '#/definitions/ledger.Check'
+        type: array
+      duration_ms:
+        type: number
+      entries:
+        type: integer
+      journals:
+        type: integer
+      ok:
+        type: boolean
+    type: object
+  payment.Attempt:
+    properties:
+      error:
+        type: string
+      gateway:
+        type: string
+      latency_ms:
+        type: integer
+      outcome:
+        $ref: '#/definitions/payment.AttemptOutcome'
+      started_at:
+        type: string
+    type: object
+  payment.AttemptOutcome:
+    enum:
+    - approved
+    - declined
+    - error
+    - timeout
+    type: string
+    x-enum-varnames:
+    - AttemptApproved
+    - AttemptDeclined
+    - AttemptError
+    - AttemptTimeout
+  payment.Method:
+    properties:
+      brand:
+        description: Brand is derived from the token catalogue, not stored.
+        type: string
+      token:
+        type: string
+      type:
+        $ref: '#/definitions/paymethod.Type'
+    type: object
+  payment.Status:
+    enum:
+    - PENDING
+    - PROCESSING
+    - SUCCESS
+    - FAILED
+    - PARTIALLY_REFUNDED
+    - REFUNDED
+    type: string
+    x-enum-varnames:
+    - StatusPending
+    - StatusProcessing
+    - StatusSuccess
+    - StatusFailed
+    - StatusPartiallyRefunded
+    - StatusRefunded
+  payment.StatusChange:
+    properties:
+      created_at:
+        type: string
+      from:
+        $ref: '#/definitions/payment.Status'
+      reason:
+        type: string
+      to:
+        $ref: '#/definitions/payment.Status'
+    type: object
+  paymethod.Instrument:
+    properties:
+      brand:
+        type: string
+      decline_code:
+        type: string
+      description:
+        type: string
+      outcome:
+        $ref: '#/definitions/paymethod.Outcome'
+      token:
+        type: string
+      type:
+        $ref: '#/definitions/paymethod.Type'
+    type: object
+  paymethod.Outcome:
+    enum:
+    - approve
+    - decline
+    - gateway_timeout
+    type: string
+    x-enum-varnames:
+    - OutcomeApprove
+    - OutcomeDecline
+    - OutcomeGatewayTimeout
+  paymethod.Type:
+    enum:
+    - CARD
+    - UPI
+    - WALLET
+    - BANK_TRANSFER
+    type: string
+    x-enum-varnames:
+    - TypeCard
+    - TypeUPI
+    - TypeWallet
+    - TypeBankTransfer
+  routing.BreakerSnapshot:
+    properties:
+      consecutive_failures:
+        type: integer
+      opened_at:
+        type: string
+      recent_calls:
+        type: integer
+      recent_failures:
+        type: integer
+      retry_at:
+        type: string
+      state:
+        $ref: '#/definitions/routing.BreakerState'
+    type: object
+  routing.BreakerState:
+    enum:
+    - CLOSED
+    - OPEN
+    - HALF_OPEN
+    type: string
+    x-enum-varnames:
+    - Closed
+    - Open
+    - HalfOpen
+  routing.Candidate:
+    properties:
+      breaker_admitting:
+        type: boolean
+      fee_rate:
+        type: number
+      fee_term:
+        type: number
+      gateway:
+        type: string
+      latency_ms:
+        type: number
+      latency_term:
+        type: number
+      score:
+        type: number
+      success_rate:
+        type: number
+      success_term:
+        type: number
+    type: object
+  routing.CapturedVolume:
+    properties:
+      amount:
+        type: integer
+      currency:
+        type: string
+      gateway_fees:
+        type: integer
+      payments:
+        type: integer
+    type: object
+  routing.Counters:
+    properties:
+      approved:
+        type: integer
+      attempts:
+        type: integer
+      declined:
+        type: integer
+      errors:
+        type: integer
+      timeouts:
+        type: integer
+    type: object
+  routing.WindowStats:
+    properties:
+      approval_rate:
+        type: number
+      approved:
+        type: integer
+      attempts:
+        type: integer
+      avg_latency_ms:
+        type: number
+      captured:
+        items:
+          $ref: '#/definitions/routing.CapturedVolume'
+        type: array
+      declined:
+        type: integer
+      errors:
+        type: integer
+      p95_latency_ms:
+        type: number
+      success_rate:
+        description: |-
+          SuccessRate is the share of attempts the gateway answered (approved or
+          declined); declines are the issuer's decision, not a gateway failure.
+        type: number
+      timeouts:
+        type: integer
+    type: object
+info:
+  contact: {}
+  description: |-
+    Distributed payment processing and fraud detection platform (simulation: no real money, no real card data).
+    All amounts are integers in minor units (2599 = 25.99 USD). Errors use a single envelope with a stable machine-readable code.
+    Sign in at POST /api/v1/auth/login, then click Authorize and enter "Bearer <access_token>".
+  title: GoPayCore API
+  version: 1.0.0
+paths:
+  /api/v1/analytics/overview:
+    get:
+      description: Totals, success rate, processing time, fraud counts, captured volume
+        and fees per currency, an hourly series (every hour present, zero-filled),
+        gateway share and top failure codes for the last `hours` hours.
+      parameters:
+      - description: Window in hours (1-168, default 24)
+        in: query
+        name: hours
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/analytics.Overview'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Dashboard overview
+      tags:
+      - analytics
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Exchanges email and password for a short-lived bearer token. Every
+        failure returns the same 401 so the endpoint cannot reveal which emails exist.
+      parameters:
+      - description: Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/LoginResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too many failed attempts for this account and IP
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Sign in
+      tags:
+      - auth
+  /api/v1/auth/logout:
+    post:
+      description: Revokes the bearer token used for this request. The user's other
+        sessions continue; an admin can end them all with POST /users/{id}/revoke-sessions.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Sign out
+      tags:
+      - auth
+  /api/v1/auth/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Me'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Who am I
+      tags:
+      - auth
+  /api/v1/events/stream:
+    get:
+      description: text/event-stream of PaymentCreated, PaymentProcessed, PaymentFailed,
+        FraudDetected and PaymentRefunded events, delivered from the Kafka consumer.
+        A comment line is sent every 15s as a heartbeat; the session is re-checked
+        at each one, so the stream ends within 15s of a sign-out, deactivation or
+        role change. Use fetch() with an Authorization header (EventSource cannot
+        set headers).
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: event stream
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Live event stream (Server-Sent Events)
+      tags:
+      - events
+  /api/v1/fraud/alerts:
+    get:
+      description: Newest first. Every alert lists the rules that fired, their points
+        and a human-readable reason. HIGH alerts were blocked before reaching a gateway;
+        MEDIUM alerts were processed and await review.
+      parameters:
+      - description: 'Comma-separated: MEDIUM,HIGH'
+        in: query
+        name: level
+        type: string
+      - description: Merchant ID
+        in: query
+        name: merchant_id
+        type: string
+      - description: Customer ID
+        in: query
+        name: customer_id
+        type: string
+      - description: RFC 3339 timestamp
+        in: query
+        name: since
+        type: string
+      - description: Page size (1-100, default 25)
+        in: query
+        name: limit
+        type: integer
+      - description: next_cursor from the previous page
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/FraudAlerts'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Fraud alerts (MEDIUM and HIGH risk payments)
+      tags:
+      - fraud
+  /api/v1/gateways:
+    get:
+      description: 'live.score is what the router would assign each gateway for a
+        charge of reference_amount (minor units, default 10000): 0.6 x success-rate
+        EWMA + 0.15 x latency headroom + 0.25 x fee headroom. Gateways with an OPEN
+        breaker receive no traffic until their cooldown ends.'
+      parameters:
+      - description: Amount used to compare fees (minor units)
+        in: query
+        name: reference_amount
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Gateways'
+      security:
+      - BearerAuth: []
+      summary: 'Gateways: routing scores, circuit breakers and 24h statistics'
+      tags:
+      - gateways
+  /api/v1/gateways/{name}/simulation:
+    put:
+      consumes:
+      - application/json
+      description: 'Demonstrates failover: set outage=true and payments keep succeeding
+        through the other gateways while this one''s circuit breaker opens. Set it
+        back to false to watch the breaker probe and recover.'
+      parameters:
+      - description: Gateway name, e.g. gateway_a
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Fault injection settings
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/gateway.Simulation'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Gateway'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Inject faults into a simulated gateway (admin)
+      tags:
+      - gateways
+  /api/v1/ledger/accounts:
+    get:
+      description: Balances are shown in each account's normal direction (assets/expenses
+        debit-normal, liabilities/revenue credit-normal); net is debits minus credits.
+      parameters:
+      - description: ISO-4217 code
+        in: query
+        name: currency
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/LedgerAccounts'
+      security:
+      - BearerAuth: []
+      summary: Ledger accounts and balances
+      tags:
+      - ledger
+  /api/v1/ledger/entries:
+    get:
+      parameters:
+      - description: Account code, e.g. merchant_payable:mch_acme_store
+        in: query
+        name: account
+        type: string
+      - description: Payment ID
+        in: query
+        name: payment_id
+        type: string
+      - description: PAYMENT_CAPTURE or REFUND
+        in: query
+        name: kind
+        type: string
+      - description: ISO-4217 code
+        in: query
+        name: currency
+        type: string
+      - description: Page size (1-200, default 50)
+        in: query
+        name: limit
+        type: integer
+      - description: next_cursor from the previous page
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/LedgerEntries'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Ledger entries (newest first)
+      tags:
+      - ledger
+  /api/v1/ledger/reconciliation:
+    get:
+      description: Runs every consistency check (balanced journals, cached balances
+        vs entries, zero trial balance, payments and refunds vs journals) against
+        one consistent snapshot. Returns 200 with ok=false when violations are found.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ledger.Report'
+      security:
+      - BearerAuth: []
+      summary: Run ledger reconciliation
+      tags:
+      - ledger
+  /api/v1/payment-methods:
+    get:
+      description: GoPayCore never accepts card numbers. These tokens stand in for
+        vaulted instruments; each has a fixed, documented outcome.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PaymentMethods'
+      summary: List simulated payment tokens
+      tags:
+      - payments
+  /api/v1/payments:
+    get:
+      description: Newest first, keyset-paginated. Pass pagination.next_cursor as
+        cursor to get the next page.
+      parameters:
+      - description: Comma-separated statuses
+        example: SUCCESS,FAILED
+        in: query
+        name: status
+        type: string
+      - description: Merchant ID
+        in: query
+        name: merchant_id
+        type: string
+      - description: Customer ID
+        in: query
+        name: customer_id
+        type: string
+      - description: ISO-4217 code
+        in: query
+        name: currency
+        type: string
+      - description: Minimum amount (minor units)
+        in: query
+        name: min_amount
+        type: integer
+      - description: Maximum amount (minor units)
+        in: query
+        name: max_amount
+        type: integer
+      - description: RFC 3339 timestamp (inclusive)
+        in: query
+        name: created_from
+        type: string
+      - description: RFC 3339 timestamp (inclusive)
+        in: query
+        name: created_to
+        type: string
+      - description: Payment ID, customer ID prefix, or description text
+        in: query
+        name: q
+        type: string
+      - description: Page size (1-100, default 25)
+        in: query
+        name: limit
+        type: integer
+      - description: Opaque cursor from the previous page
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PaymentList'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List transaction history
+      tags:
+      - payments
+    post:
+      consumes:
+      - application/json
+      description: 'Validates the request, persists the payment, charges it through
+        the simulated gateway and returns its final state. Declines return 201 with
+        status FAILED. Requires an Idempotency-Key; retries with the same key and
+        body replay the original response (Idempotent-Replayed: true).'
+      parameters:
+      - description: Unique per logical payment (e.g. a UUID); reuse it when retrying
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Payment to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/CreatePaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/Payment'
+        "202":
+          description: Outcome not final yet; retry with the same key
+          schema:
+            $ref: '#/definitions/Payment'
+        "400":
+          description: Malformed JSON or missing Idempotency-Key
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Same key still in progress
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "413":
+          description: Body too large
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "415":
+          description: Not application/json
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "422":
+          description: Validation failed or key reused with a different body
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "503":
+          description: Outcome not yet recorded
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Create and process a payment
+      tags:
+      - payments
+  /api/v1/payments/{id}:
+    get:
+      parameters:
+      - description: Payment ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PaymentDetail'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Get a payment with its status history
+      tags:
+      - payments
+  /api/v1/payments/{id}/refund:
+    post:
+      consumes:
+      - application/json
+      description: Reserves the amount under a row lock (so concurrent refunds can
+        never exceed the captured amount), returns it through the gateway, then in
+        one transaction marks the refund SUCCEEDED, updates the payment to PARTIALLY_REFUNDED
+        or REFUNDED and posts the refund journal. Omit amount to refund the remainder.
+        Fees are not returned.
+      parameters:
+      - description: Payment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Unique per refund; reuse it when retrying
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Amount and reason
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/RefundRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: SUCCEEDED, or FAILED at the gateway
+          schema:
+            $ref: '#/definitions/Refund'
+        "202":
+          description: 'PENDING: outcome not recorded yet; retry with the same key'
+          schema:
+            $ref: '#/definitions/Refund'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Payment not refundable in its status, or same key in progress
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "422":
+          description: Amount exceeds the refundable remainder
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Refund a payment (fully or partially)
+      tags:
+      - payments
+  /api/v1/users:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UserList'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List users (admin only)
+      tags:
+      - auth
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: New user
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/User'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Create a user (admin only)
+      tags:
+      - auth
+  /api/v1/users/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Any actual change ends every session the user has, so it applies
+        from their next request. Admins cannot change their own account. Setting the
+        current values again changes nothing.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to change
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/User'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Changing your own account
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Change a user's role or active status (admin only)
+      tags:
+      - auth
+  /api/v1/users/{id}/revoke-sessions:
+    post:
+      description: Ends every session the user has without otherwise changing the
+        account, for example after a token may have leaked.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Sign a user out everywhere (admin only)
+      tags:
+      - auth
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.readyResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/api.readyResponse'
+      summary: Health and readiness report
+      tags:
+      - system
+  /health/live:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.liveResponse'
+      summary: Liveness probe
+      tags:
+      - system
+schemes:
+- http
+securityDefinitions:
+  BearerAuth:
+    description: '"Bearer " followed by the access token from /api/v1/auth/login'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
