@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@import "@fontsource/barlow-semi-condensed/400.css";
+@import "@fontsource/barlow-semi-condensed/500.css";
+@import "@fontsource/barlow-semi-condensed/600.css";
+
+/*
+  GoPayCore "signal box" theme.
+  Status colours follow railway signalling and are reserved for state:
+  go (captured / healthy), caution (review / degraded), stop (failed / down).
+  Chart series colours are a separate, validated categorical set
+  (blue, magenta, violet; adjacent-pair CVD separation >= 8 in both modes).
+  Brass belongs to the reconciliation seal only.
+*/
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13233a;
+  --panel: #1a2e4a;
+  --panel-raised: #1c3354;
+  --rule: #2c4466;
+  --rule-soft: #22395a;
+  --ink: #e8eef6;
+  --muted: #9fb2cc;
+  --go: #3fb37f;
+  --caution: #f2b33d;
+  --stop: #e5534b;
+  --brass: #c9a24a;
+  --track: #4a6890;
+  --s1: #3987e5;
+  --s2: #d55181;
+  --s3: #9085e9;
+  --focus: #85b7eb;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef2f7;
+  --panel: #ffffff;
+  --panel-raised: #e3eaf3;
+  --rule: #cfd9e6;
+  --rule-soft: #e4ebf3;
+  --ink: #13233a;
+  --muted: #4e6280;
+  --go: #1f7f53;
+  --caution: #9a600b;
+  --stop: #c2413a;
+  --brass: #9a7426;
+  --track: #9fb2cc;
+  --s1: #2a78d6;
+  --s2: #e87ba4;
+  --s3: #6250d6;
+  --focus: #2a78d6;
+}
+
+@theme inline {
+  --font-sans: "Barlow Semi Condensed", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--panel-raised);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-go: var(--go);
+  --color-caution: var(--caution);
+  --color-stop: var(--stop);
+  --color-brass: var(--brass);
+  --color-track: var(--track);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.field {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+.field::placeholder {
+  color: var(--muted);
+}
+
+.btn {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 6px 14px;
+  min-height: 34px;
+  background: transparent;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--panel-raised);
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.btn-primary:hover {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
