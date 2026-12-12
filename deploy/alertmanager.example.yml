@@ -1,0 +1,58 @@
+# Production Alertmanager: delivers GoPayCore alerts by email and to Slack.
+#
+#   cp deploy/alertmanager.example.yml deploy/alertmanager.yml   # then edit the addresses below
+#   echo 'ALERTMANAGER_CONFIG=./deploy/alertmanager.yml' >> .env
+#
+# Secrets are never written here. They are read from files in
+# deploy/secrets/ (mounted read-only at /etc/alertmanager/secrets):
+#
+#   deploy/secrets/smtp_password       the SMTP account's password
+#   deploy/secrets/slack_webhook_url   a Slack incoming-webhook URL
+#
+# Both files: chmod 600, one line, no trailing spaces. Delete the receiver
+# block you do not use. Check the file before starting:
+#
+#   docker run --rm -v "$PWD/deploy:/cfg:ro" --entrypoint amtool \
+#     prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
+#
+# Routing and inhibition are the same as infra/alertmanager/alertmanager.yml;
+# keep the two in step.
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: smtp.example.com:587           # your mail provider
+  smtp_from: gopaycore-alerts@example.com
+  smtp_auth_username: gopaycore-alerts@example.com
+  smtp_auth_password_file: /etc/alertmanager/secrets/smtp_password
+  smtp_require_tls: true
+
+route:
+  receiver: ops
+  group_by: [alertname, gateway]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: ops
+      group_wait: 10s
+      repeat_interval: 1h
+
+inhibit_rules:
+  - source_matchers: ['alertname="AllGatewaysOpen"']
+    target_matchers: ['alertname=~"GatewayCircuitOpen|GatewayTechnicalFailures"']
+  - source_matchers: ['alertname="GatewayCircuitOpen"']
+    target_matchers: ['alertname="GatewayTechnicalFailures"']
+    equal: [gateway]
+
+receivers:
+  - name: ops
+    email_configs:
+      - to: oncall@example.com
+        send_resolved: true
+    slack_configs:
+      - api_url_file: /etc/alertmanager/secrets/slack_webhook_url
+        channel: "#gopaycore-alerts"
+        send_resolved: true
+        title: '{{ if eq .Status "firing" }}[{{ .CommonLabels.severity | toUpper }}]{{ else }}[RESOLVED]{{ end }} {{ .CommonLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}What to do: docs/runbook.md, section {{ .CommonLabels.alertname }}.'

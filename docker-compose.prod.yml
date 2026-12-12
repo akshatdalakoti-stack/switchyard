@@ -1,0 +1,132 @@
+# Production overlay for a single Linux server. Use it on top of the base file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     --profile app --profile monitoring up -d --build
+#
+# What changes compared with local development:
+#   - Caddy terminates HTTPS (automatic Let's Encrypt certificates for
+#     $DOMAIN) and is the only service reachable from outside: 80 and 443.
+#   - Postgres, Redis, Kafka, the dashboard and Grafana publish no host ports.
+#     Prometheus and Alertmanager listen on 127.0.0.1 only (reach them over
+#     an SSH tunnel).
+#   - Alertmanager delivers alerts by email and Slack once ALERTMANAGER_CONFIG
+#     points at deploy/alertmanager.yml (from deploy/alertmanager.example.yml).
+#   - Grafana is served at https://$DOMAIN/grafana/.
+#   - Logs are rotated and every service has a memory limit, so one runaway
+#     container cannot fill the disk or starve the others.
+# See docs/deployment.md for the full procedure.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    ports: !reset []
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
+  redis:
+    ports: !reset []
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 192m }
+
+  kafka:
+    ports: !reset []
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
+  migrate:
+    logging: *logging
+
+  api:
+    logging: *logging
+    environment:
+      # Requests arrive through Caddy, then nginx: trust exactly those two.
+      TRUSTED_PROXIES: 172.30.57.10,172.30.57.20
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  web:
+    ports: !reset []
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 128m }
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    profiles: [app]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and ACME account: must survive restarts, or Let's
+      # Encrypt rate limits are hit after a few redeploys.
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.57.20
+    depends_on:
+      web:
+        condition: service_healthy
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 128m }
+
+  prometheus:
+    ports: !override ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.external-url=http://localhost:9090/
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  alertmanager:
+    ports: !override ["127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.external-url=http://localhost:9093/
+    volumes:
+      # SMTP password and Slack webhook URL for deploy/alertmanager.yml.
+      - ./deploy/secrets:/etc/alertmanager/secrets:ro
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 128m }
+
+  grafana:
+    ports: !reset []
+    environment:
+      GF_SERVER_ROOT_URL: https://${DOMAIN:-localhost}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: 256m }
+
+volumes:
+  caddy_data:
+  caddy_config:

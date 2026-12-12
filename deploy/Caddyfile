@@ -1,0 +1,31 @@
+# Public entry point. Caddy obtains and renews a Let's Encrypt certificate
+# for $DOMAIN automatically (DNS must point at this server and ports 80 and
+# 443 must be open). With DOMAIN=localhost it issues a certificate from its
+# own local CA instead, which is how the setup is tested locally.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Grafana serves itself from /grafana (GF_SERVER_SERVE_FROM_SUB_PATH).
+	handle /grafana* {
+		reverse_proxy grafana:3000
+	}
+
+	# Everything else goes to nginx: the dashboard, the API, Swagger and the
+	# live event stream. flush_interval -1 sends stream events immediately.
+	handle {
+		reverse_proxy web:8080 {
+			flush_interval -1
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
