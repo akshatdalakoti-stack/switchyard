@@ -1,0 +1,7 @@
+# Only sources are needed; keep secrets and build output out of the context.
+.env
+*.env
+**/*.test
+**/*.out
+coverage*
+.git
