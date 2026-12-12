@@ -1,0 +1,94 @@
+# Alert rules. Prometheus evaluates them and sends firing alerts to
+# Alertmanager (infra/alertmanager), which groups and delivers them. Both
+# also show them: http://localhost:9090/alerts and http://localhost:9093.
+groups:
+  - name: gopaycore
+    rules:
+      # Two scrape targets exist (container and host) and usually only one
+      # runs, so "down" means no instance is up, not any instance.
+      - alert: GoPayCoreAPIDown
+        expr: absent(up{job="gopaycore-api"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: No GoPayCore API instance is being scraped successfully.
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum(rate(gopaycore_http_requests_total{code=~"5.."}[5m]))
+            / sum(rate(gopaycore_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: More than 5% of API requests are failing with 5xx.
+
+      # Declines are business outcomes; errors and timeouts are the gateways
+      # failing technically.
+      - alert: GatewayTechnicalFailures
+        expr: |
+          sum by (gateway) (rate(gopaycore_gateway_calls_total{outcome=~"error|timeout"}[5m]))
+            / sum by (gateway) (rate(gopaycore_gateway_calls_total[5m])) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.gateway }}: over 20% of calls end in an error or timeout."
+
+      - alert: GatewayCircuitOpen
+        expr: max by (gateway) (gopaycore_gateway_breaker_state{state="OPEN"}) == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.gateway }}: circuit breaker open; traffic is failing over."
+
+      - alert: AllGatewaysOpen
+        expr: |
+          count(max by (gateway) (gopaycore_gateway_breaker_state{state="OPEN"}) == 1)
+            == count(max by (gateway) (gopaycore_gateway_breaker_state{state="OPEN"}))
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Every gateway's breaker is open; payments cannot be charged.
+
+      # The relay publishes within a second normally. Events are safe in the
+      # outbox, but the live feed and consumers are behind.
+      - alert: OutboxBacklog
+        expr: max(gopaycore_outbox_oldest_pending_seconds) > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Outbox events are waiting {{ $value | humanizeDuration }}; is Kafka reachable?"
+
+      - alert: SlowPayments
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(gopaycore_payment_processing_seconds_bucket[5m]))) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 payment processing time is {{ $value | humanizeDuration }}."
+
+  # Alerts about the alerting itself. If Alertmanager is down, nothing else
+  # can page anyone, so these two matter most to notice in Grafana.
+  - name: alerting
+    rules:
+      - alert: AlertmanagerDown
+        expr: absent(up{job="alertmanager"} == 1)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Alertmanager is not being scraped; alerts are not being delivered.
+
+      - alert: AlertDeliveryFailing
+        expr: sum by (integration) (rate(alertmanager_notifications_failed_total[15m])) > 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Alertmanager cannot deliver through {{ $labels.integration }}; check its credentials."

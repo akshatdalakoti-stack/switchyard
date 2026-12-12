@@ -1,0 +1,41 @@
+# Alertmanager for GoPayCore (docker compose --profile monitoring).
+#
+# Prometheus evaluates the rules in infra/prometheus/alerts.yml and sends
+# firing alerts here. Alertmanager groups them, suppresses the ones another
+# alert already explains, repeats them on a schedule, and lets an operator
+# silence them during planned work (http://localhost:9093).
+#
+# This file delivers nowhere: a workstation has no team to page. Production
+# uses deploy/alertmanager.example.yml, which sends to email and Slack; see
+# docs/deployment.md, "Alerts".
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: ops
+  # One notification per alert and gateway, so an outage of gateway_b and
+  # one of gateway_c are separate threads.
+  group_by: [alertname, gateway]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Critical alerts go out faster and repeat more often.
+    - matchers: ['severity="critical"']
+      receiver: ops
+      group_wait: 10s
+      repeat_interval: 1h
+
+inhibit_rules:
+  # When every breaker is open, the per-gateway warnings add nothing.
+  - source_matchers: ['alertname="AllGatewaysOpen"']
+    target_matchers: ['alertname=~"GatewayCircuitOpen|GatewayTechnicalFailures"']
+  # An open breaker is the consequence of a gateway's technical failures:
+  # report the cause once per gateway.
+  - source_matchers: ['alertname="GatewayCircuitOpen"']
+    target_matchers: ['alertname="GatewayTechnicalFailures"']
+    equal: [gateway]
+
+receivers:
+  - name: ops
