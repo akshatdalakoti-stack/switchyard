@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (race detector, real Postgres, Redis and Kafka)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gopaycore
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: gopaycore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gopaycore -d gopaycore_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+      kafka:
+        image: apache/kafka:3.9.1
+        ports: ["9092:9092"]
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+          KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
+          --health-interval 10s --health-timeout 10s --health-retries 12 --health-start-period 20s
+    env:
+      TEST_DATABASE_URL: postgres://gopaycore:ci-only-password@localhost:5432/gopaycore_test?sslmode=disable
+      TEST_REDIS_URL: redis://localhost:6379/1
+      TEST_KAFKA_BROKERS: localhost:9092
+      # A missing service fails the run instead of silently skipping tests.
+      GOPAYCORE_REQUIRE_DB: "1"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Tests (race detector)
+        run: go test -race -count=1 ./...
+      - name: Benchmarks compile and run once
+        run: go test -run '^$' -bench . -benchtime 1x ./internal/payment/
+
+  frontend:
+    name: Dashboard (types, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npx oxlint src
+      - run: npx vite build
+
+  images:
+    name: Container images and config
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build --build-arg VERSION=${{ github.sha }} -t gopaycore-api:ci backend
+      - name: Build dashboard image
+        run: docker build -t gopaycore-web:ci frontend
+      - name: Compose file is valid for every profile
+        run: |
+          cp .env.example .env
+          docker compose --profile app --profile monitoring config --quiet
+      - name: Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/infra/prometheus:/cfg:ro" --entrypoint promtool prom/prometheus:v3.16.0 \
+            check config /cfg/prometheus.yml
+      - name: Alertmanager configs (local and production template)
+        run: |
+          for f in infra/alertmanager/alertmanager.yml deploy/alertmanager.example.yml; do
+            docker run --rm -v "$PWD/$f:/cfg/alertmanager.yml:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
+          done
+      - name: nginx config
+        run: |
+          docker run --rm --add-host api:127.0.0.1 gopaycore-web:ci nginx -t
