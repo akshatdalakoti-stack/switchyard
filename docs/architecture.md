@@ -587,6 +587,16 @@ separation and contrast; status colours are never reused as series colours.
 Pages are lazy-loaded, so the charting library only ships with pages that
 chart.
 
+**After phase 10: the overview leads with exceptions.** Five figures of equal
+weight left the operator to work out what was wrong. The overview now opens
+with what needs someone, worked out in the console from data the API already
+returns (breaker states, the success rate against a 90% target, medium-risk
+alerts, the stream's state), most urgent first, and the sidebar counts that
+work on every page. The routing yard moved to the Gateways page. The light
+theme became slate beside a navy sidebar, and the dark theme's stop red was
+lightened so it reaches 4.5:1 on panels. Comparison with the previous 24
+hours, shown in the design, waits for the analytics API to return it.
+
 ### D25. Dashboard aggregates are computed in SQL, on demand *(Phase 8, implemented)*
 `GET /api/v1/analytics/overview` answers the dashboard's summary in one call:
 totals, success rate, p95 processing time, fraud counts, per-currency volume

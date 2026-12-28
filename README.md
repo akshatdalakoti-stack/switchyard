@@ -17,7 +17,12 @@ the name on its metrics (`gopaycore_*`), containers and configuration.
 > stores card numbers or CVVs: payment methods are test tokens, and anything
 > that looks like a real card number is rejected.
 
-![Operations console: payment figures, the live routing yard and the event feed](docs/images/overview.png)
+![The console during a simulated outage of gateway_b: its breaker opens on the routing yard, the sidebar counts it as down, and the overview leads with it](docs/images/console-outage.gif)
+
+**[Watch the full walkthrough](docs/images/console-demo.mp4)** (70 seconds,
+MP4): signing in, the overview, a simulated outage started from the Gateways
+page, the overview after it, the dark theme and the console on a phone. What
+the recording leaves out is under [Demo](#demo).
 
 ## Highlights
 
@@ -70,20 +75,30 @@ cd backend && go run ./cmd/seed -url http://localhost:8088     # demo traffic an
 | http://localhost:3300 | Grafana (`admin` / `GRAFANA_ADMIN_PASSWORD`), GoPayCore dashboard as home |
 
 To watch failover, open Gateways in the console and press **Simulate
-outage** on the preferred gateway while the seed runs.
+outage** on a gateway while traffic runs (`go run ./cmd/loadtest` keeps it
+steady). Expect its breaker to take a while to open: once the gateway starts
+failing, the router sends it little traffic, so the failures that trip the
+breaker arrive slowly. In the recordings it took 17 and 39 seconds.
 
-## Screenshots
+## Demo
 
-| | |
-|---|---|
-| ![Gateways: routing score breakdown, breaker and fault injection](docs/images/gateways.png) | ![A payment's detail drawer: timeline, route, fraud verdict and ledger lines](docs/images/transactions.png) |
-| **Gateways.** Each gateway's routing score split into reliability, fee and speed, its breaker, 24-hour figures and fault injection. | **Transactions.** Detail drawer with the audit timeline, the gateway route, the fraud verdict, refunds and the ledger journal. |
-| ![Ledger: the reconciliation seal, seven checks and balances per currency](docs/images/ledger.png) | ![Fraud: alerts with their rules and a chart of which rules fire](docs/images/fraud.png) |
-| **Ledger.** The reconciliation seal stays whole while all seven checks pass; balances per currency net to zero. | **Fraud.** Alerts with every fired rule and its reason, and which rules drive them. |
-| ![Light theme](docs/images/overview-light.png) | ![Grafana dashboard during a gateway outage](docs/images/grafana.png) |
-| **Light theme**, with its own validated chart palette. | **Grafana**, during an injected gateway_b outage: the breaker opens and traffic moves to the others. |
+The video and the GIF at the top are recordings of this repository's console
+against a local stack, with traffic from `cmd/seed` and `cmd/loadtest`. What
+they leave out:
 
-<p align="center"><img src="docs/images/overview-mobile.png" alt="The console on a phone, with gateway_b's breaker open" width="300"></p>
+- **One cut.** After **Simulate outage** is pressed, the wait for the breaker
+  to open (about 15 seconds) is cut, and the video says so where it happens.
+- **Synthetic, compressed traffic.** Every payment was made minutes before the
+  recording, so *Payments per hour* shows a single bar, and the success rate
+  of about 87% comes from the seed's deliberate declines and fraud scenarios,
+  not from a real merchant's mix.
+- **US formats.** The recording shows US number and time formats; the console
+  follows the browser's locale.
+
+![Grafana dashboard during a gateway outage](docs/images/grafana.png)
+
+**Grafana**, during an injected gateway_b outage: the breaker opens and
+traffic moves to the others.
 
 ## Architecture
 
@@ -179,12 +194,18 @@ non-root (distroless API, unprivileged nginx) behind a strict
 Content-Security-Policy.
 
 **Console.** React 19, TypeScript, Tailwind 4 and Recharts. Six pages:
-Overview, Transactions, Fraud, Gateways, Ledger and System health. Designed
-as a railway signal box rather than an admin template: signal lamps for
-state (always with a text label), a live routing yard where each payment
-event runs down its gateway's track, and a reconciliation seal on the
-ledger. Dark and light themes with validated colour-blind-safe palettes,
-responsive to phone width, keyboard-reachable, reduced motion respected.
+Overview, Transactions, Fraud, Gateways, Ledger and System health. The
+overview opens with what needs someone now, worked out from live data: a
+gateway whose breaker is open or recovering, a success rate under the 90%
+target, payments sent for fraud review, an offline event stream. Each comes
+with a link to where it is dealt with, and the sidebar counts waiting work on
+every page. Designed as a railway signal box rather than an admin template:
+signal lamps for state (always with a text label), a live routing yard on the
+Gateways page where each payment event runs down its gateway's track, and a
+reconciliation seal on the ledger. A light theme (slate beside a navy
+sidebar) and a dark theme, with every text colour pair at 4.5:1 or more and
+colour-blind-safe chart palettes; responsive to phone width,
+keyboard-reachable, reduced motion respected.
 
 **Observability.** Prometheus metrics on their own listener: HTTP traffic by
 route template, payments by outcome, gateway calls and latency, breaker
@@ -321,14 +342,21 @@ backend/
 frontend/               React console (Vite); nginx.conf and Dockerfile for the image
 infra/                  Postgres init, Prometheus config and alerts, Alertmanager, Grafana provisioning
 deploy/                 Caddyfile, production env and Alertmanager templates, backup and restore scripts
-docs/                   API guide, architecture, deployment, runbook, screenshots
+docs/                   API guide, architecture, deployment, runbook, demo recordings
 docker-compose.yml      local stack (profiles: app, monitoring)
 docker-compose.prod.yml production overlay (Caddy, no published internals, limits)
 ```
 
-## Limitations
+## Honest limits
 
-- The gateways are simulators, and a single-server deployment is one
+What this project is not, and where it falls short.
+
+**The system**
+
+- Nothing here has carried real traffic. The gateways are simulators, the
+  demo and test traffic comes from `cmd/seed` and `cmd/loadtest`, and the
+  performance figures were measured on one laptop.
+- A single-server deployment is one
   failure domain (one Postgres, one Kafka broker, one API container). The
   application is built to scale out (stateless instances, a leader-elected
   relay, a shared consumer group, migrations as a separate step); the
@@ -341,6 +369,24 @@ docker-compose.prod.yml production overlay (Caddy, no published internals, limit
   that.
 - User management (creating users, roles, deactivation) is through the API
   and Swagger; the console has no page for it yet.
+
+**The console**
+
+- It has no automated tests. The backend's 249 tests stop at the API; the
+  console is checked by the type checker, the linter, a production build and
+  by hand in a browser.
+- "Sent for fraud review" counts medium-risk alerts. There is no review
+  workflow: an alert cannot be marked as reviewed, so the count only falls
+  as alerts leave the 24-hour window.
+- The 90% success target is a constant in the console (`TARGET_SUCCESS` in
+  `frontend/src/pages/Overview.tsx`), not a setting, and no Prometheus alert
+  watches the same figure.
+- The overview covers the last 24 hours with no comparison against the
+  previous period: the analytics API does not return one.
+- Live events start when the page opens. The stream has no replay, so a
+  freshly opened page waits for new events, and a slow client can miss some.
+- Merchant names are a fixed list of the four demo merchants
+  (`frontend/src/lib/format.ts`); any other merchant shows its ID.
 
 ## Troubleshooting
 
@@ -358,6 +404,11 @@ outside OneDrive.
 
 **Tests say `ok` but seem too fast.** Integration tests skip when their
 service is not configured. Run with `GOPAYCORE_REQUIRE_DB=1`.
+
+**Tests fail with `migrate: acquire lock: timeout`.** Each test migrates its
+own schema, and migrations take turns behind one lock with a 30-second
+limit. On a busy machine, with every package running at once, the queue can
+outlast it. Run one package at a time (`go test -p 1 ./...`).
 
 ## How it was built
 
