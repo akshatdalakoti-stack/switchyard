@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api/client";
+import { useGateways, useOverview } from "../api/queries";
 import type { Gateway } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { RoutingYard } from "../components/RoutingYard";
 import { PageTitle } from "../components/Shell";
 import { ErrorNote, Facts, Lamp, Loading, Panel, type Signal } from "../components/ui";
 import { int, money, ms, pct, time } from "../lib/format";
@@ -90,7 +92,9 @@ function Simulation({ g }: { g: Gateway }) {
 
 export function GatewaysPage() {
   const { can } = useAuth();
-  const q = useQuery({ queryKey: ["gateways"], queryFn: () => api<{ data: Gateway[] }>("/api/v1/gateways"), refetchInterval: 2_000 });
+  const q = useGateways(2_000);
+  const overview = useOverview();
+  const shares = Object.fromEntries((overview.data?.gateways ?? []).map((g) => [g.gateway, g.share]));
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Loading />;
   const routable = q.data.data.filter((g) => g.routable).sort((a, b) => b.live.score - a.live.score);
@@ -101,6 +105,11 @@ export function GatewaysPage() {
       <PageTitle title="Gateways">
         <span className="text-muted">Ranked by routing score · the best healthy gateway gets the next payment</span>
       </PageTitle>
+      <Panel title="Routing yard" aside="Live from the event stream" className="mb-4">
+        <div className="px-2 py-3">
+          <RoutingYard gateways={q.data.data} shares={shares} />
+        </div>
+      </Panel>
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {routable.map((g, i) => {
           const [sig, label] = BREAKER[g.breaker.state];

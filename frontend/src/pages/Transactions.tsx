@@ -22,7 +22,10 @@ export function TransactionsPage() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
-  const [statuses, setStatuses] = useState<PaymentStatus[]>([]);
+  // A link can open the list already filtered, e.g. ?status=FAILED from the overview.
+  const [statuses, setStatuses] = useState<PaymentStatus[]>(() =>
+    (params.get("status") ?? "").split(",").filter((s): s is PaymentStatus => (STATUSES as string[]).includes(s)),
+  );
   const [merchant, setMerchant] = useState("");
   const [currency, setCurrency] = useState("");
   const [creating, setCreating] = useState(false);

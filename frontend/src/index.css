@@ -9,7 +9,10 @@
   go (captured / healthy), caution (review / degraded), stop (failed / down).
   Chart series colours are a separate, validated categorical set
   (blue, magenta, violet; adjacent-pair CVD separation >= 8 in both modes).
-  Brass belongs to the reconciliation seal only.
+  Brass belongs to the reconciliation seal and the seal mark only.
+  Accent is for links and the one primary action of a view, never for state.
+  The sidebar has its own ground, navy in both themes.
+  Every text pair here is at least 4.5:1, stop on stop-tint included.
 */
 :root,
 :root[data-theme="dark"] {
@@ -23,7 +26,16 @@
   --muted: #9fb2cc;
   --go: #3fb37f;
   --caution: #f2b33d;
-  --stop: #e5534b;
+  --stop: #f26a5f;
+  --stop-tint: #2b2438;
+  --on-stop: #1a0e0c;
+  --accent: #85b7eb;
+  --accent-ink: #13233a;
+  --side: #0f1d31;
+  --side-ink: #9fb2cc;
+  --side-active: #1c3354;
+  --side-active-ink: #e8eef6;
+  --side-rule: #2c4466;
   --brass: #c9a24a;
   --track: #4a6890;
   --s1: #3987e5;
@@ -32,24 +44,34 @@
   --focus: #85b7eb;
 }
 
+/* "Slate": a light page beside a navy sidebar. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #eef2f7;
+  --bg: #f4f6f9;
   --panel: #ffffff;
-  --panel-raised: #e3eaf3;
-  --rule: #cfd9e6;
-  --rule-soft: #e4ebf3;
-  --ink: #13233a;
-  --muted: #4e6280;
-  --go: #1f7f53;
-  --caution: #9a600b;
-  --stop: #c2413a;
+  --panel-raised: #e6ebf1;
+  --rule: #d8dfe8;
+  --rule-soft: #e6ebf1;
+  --ink: #14233a;
+  --muted: #4d5d73;
+  --go: #1d7a4f;
+  --caution: #8f5a08;
+  --stop: #b93a33;
+  --stop-tint: #fcefee;
+  --on-stop: #ffffff;
+  --accent: #1f5fbf;
+  --accent-ink: #ffffff;
+  --side: #14233a;
+  --side-ink: #c5d1e2;
+  --side-active: #263b5c;
+  --side-active-ink: #ffffff;
+  --side-rule: #263b5c;
   --brass: #9a7426;
   --track: #9fb2cc;
   --s1: #2a78d6;
   --s2: #e87ba4;
   --s3: #6250d6;
-  --focus: #2a78d6;
+  --focus: #1f5fbf;
 }
 
 @theme inline {
@@ -64,6 +86,15 @@
   --color-go: var(--go);
   --color-caution: var(--caution);
   --color-stop: var(--stop);
+  --color-stop-tint: var(--stop-tint);
+  --color-on-stop: var(--on-stop);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-side: var(--side);
+  --color-side-ink: var(--side-ink);
+  --color-side-active: var(--side-active);
+  --color-side-active-ink: var(--side-active-ink);
+  --color-side-rule: var(--side-rule);
   --color-brass: var(--brass);
   --color-track: var(--track);
   --color-s1: var(--s1);
@@ -131,6 +162,39 @@ button {
 .btn-primary:hover {
   background: var(--muted);
   border-color: var(--muted);
+}
+/* The one primary action of a view, such as the fix for an outage. */
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 500;
+}
+.btn-accent:hover {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 500;
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--panel-raised);
+}
+
+/* The sidebar is navy in both themes, so it brings its own focus ring and brass. */
+.side {
+  --focus: #85b7eb;
+  --brass: #c9a24a;
 }
 
 @media (prefers-reduced-motion: reduce) {
