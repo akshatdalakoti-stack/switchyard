@@ -1,0 +1,50 @@
+# Weekly update pull requests. Minor and patch updates of each ecosystem come
+# as one grouped pull request; a major update gets its own, since it can break
+# things. Every one of them runs CI, so each opened pull request spends
+# Actions minutes.
+#
+# Dependabot does not update the Go version CI tests with. CI and
+# backend/Dockerfile both follow the newest 1.26 patch release; when the docker
+# group proposes golang:1.27-alpine, change go-version in
+# .github/workflows/ci.yml in the same pull request.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      go-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+    groups:
+      base-images-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      compose-images-minor-and-patch:
+        update-types: [minor, patch]

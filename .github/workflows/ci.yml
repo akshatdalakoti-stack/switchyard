@@ -1,16 +1,30 @@
 name: CI
 
+# A change that touches only documentation runs nothing. Container images and
+# config checks are in images.yml, which runs only when those files change.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a pull request supersedes its running check. Every push to
+  # main runs to the end, so each commit there keeps a result and the
+  # dependency cache is saved.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -62,10 +76,14 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
-          go-version-file: backend/go.mod
+          # The newest 1.26 patch release: the toolchain the golang:1.26-alpine
+          # image in backend/Dockerfile builds the shipped binary with. The
+          # "go 1.26.0" line in go.mod is only the minimum. Change both together.
+          go-version: "1.26"
+          check-latest: true
           cache-dependency-path: backend/go.sum
       - name: Formatting
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
@@ -75,6 +93,12 @@ jobs:
         run: go test -race -count=1 ./...
       - name: Benchmarks compile and run once
         run: go test -run '^$' -bench . -benchtime 1x ./internal/payment/
+      # Fails when code calls a function with a known vulnerability, in a
+      # dependency or in the standard library. It reads the current Go
+      # vulnerability database, so a newly published advisory can fail a run
+      # that changed nothing.
+      - name: Known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   frontend:
     name: Dashboard (types, lint, build)
@@ -84,8 +108,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -94,30 +118,3 @@ jobs:
       - run: npx tsc -b
       - run: npx oxlint src
       - run: npx vite build
-
-  images:
-    name: Container images and config
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build API image
-        run: docker build --build-arg VERSION=${{ github.sha }} -t gopaycore-api:ci backend
-      - name: Build dashboard image
-        run: docker build -t gopaycore-web:ci frontend
-      - name: Compose file is valid for every profile
-        run: |
-          cp .env.example .env
-          docker compose --profile app --profile monitoring config --quiet
-      - name: Prometheus config and alert rules
-        run: |
-          docker run --rm -v "$PWD/infra/prometheus:/cfg:ro" --entrypoint promtool prom/prometheus:v3.16.0 \
-            check config /cfg/prometheus.yml
-      - name: Alertmanager configs (local and production template)
-        run: |
-          for f in infra/alertmanager/alertmanager.yml deploy/alertmanager.example.yml; do
-            docker run --rm -v "$PWD/$f:/cfg/alertmanager.yml:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
-          done
-      - name: nginx config
-        run: |
-          docker run --rm --add-host api:127.0.0.1 gopaycore-web:ci nginx -t
