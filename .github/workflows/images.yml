@@ -1,0 +1,81 @@
+name: Images
+
+# Building the API image compiles every Go dependency from scratch (about two
+# minutes), because a fresh runner starts with empty BuildKit cache mounts.
+# The CI workflow already compiles, vets and tests the code and builds the
+# dashboard bundle, so this runs only when a change reaches what it adds: the
+# Dockerfiles and their build inputs, the binaries the image ships, and the
+# compose, Prometheus, Alertmanager and nginx config. Run it by hand from the
+# Actions tab before a release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/Dockerfile"
+      - "backend/.dockerignore"
+      - "backend/go.mod"
+      - "backend/go.sum"
+      - "backend/cmd/**"
+      - "frontend/Dockerfile"
+      - "frontend/.dockerignore"
+      - "frontend/nginx.conf"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "infra/**"
+      - "deploy/**"
+      - "docker-compose*.yml"
+      - ".env.example"
+      - ".github/workflows/images.yml"
+  pull_request:
+    paths:
+      - "backend/Dockerfile"
+      - "backend/.dockerignore"
+      - "backend/go.mod"
+      - "backend/go.sum"
+      - "backend/cmd/**"
+      - "frontend/Dockerfile"
+      - "frontend/.dockerignore"
+      - "frontend/nginx.conf"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "infra/**"
+      - "deploy/**"
+      - "docker-compose*.yml"
+      - ".env.example"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  images:
+    name: Container images and config
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API image
+        run: docker build --build-arg VERSION=ci --build-arg COMMIT="${GITHUB_SHA::7}" -t gopaycore-api:ci backend
+      - name: Build dashboard image
+        run: docker build -t gopaycore-web:ci frontend
+      - name: Compose file is valid for every profile
+        run: |
+          cp .env.example .env
+          docker compose --profile app --profile monitoring config --quiet
+      - name: Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/infra/prometheus:/cfg:ro" --entrypoint promtool prom/prometheus:v3.16.0 \
+            check config /cfg/prometheus.yml
+      - name: Alertmanager configs (local and production template)
+        run: |
+          for f in infra/alertmanager/alertmanager.yml deploy/alertmanager.example.yml; do
+            docker run --rm -v "$PWD/$f:/cfg/alertmanager.yml:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
+          done
+      - name: nginx config
+        run: |
+          docker run --rm --add-host api:127.0.0.1 gopaycore-web:ci nginx -t
